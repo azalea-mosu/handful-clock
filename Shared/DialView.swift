@@ -159,8 +159,6 @@ struct DialView: View {
 
 /// 文字盤の色。秒針を赤にしたいときは second を Color(hex: 0xD23A22) にする。
 enum DialPalette {
-    /// 竜頭の地の色
-    static let frame = Color(hex: 0xE4E4E2)
     static let dial = Color.white
     static let ink = Color(hex: 0x111111)
     static let second = Color(hex: 0x111111)

@@ -18,7 +18,7 @@ struct WatchFaceView: View {
                 dial(watch: watch, side: side)
                     .frame(width: side, height: side)
                 crown(pulled: watch.crownPulled, side: side)
-                    .offset(x: -side * 0.01)
+                    .padding(.leading, side * 0.025)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -59,30 +59,24 @@ struct WatchFaceView: View {
 
     // MARK: 竜頭
 
-    /// 竜頭。タイマーアプリの回転ピッカーのように、円筒のギザギザが上下で薄れて消えていく。
+    /// 竜頭。溝の横線だけを、タイマーアプリの回転ピッカーのように上下で薄れさせて描く。
     private func crown(pulled: Bool, side: CGFloat) -> some View {
         let w = side * 0.075, h = side * 0.3
-        let stemW = side * 0.03
-        return HStack(spacing: 0) {
-            // 軸(引き出すと伸びる)
-            Rectangle()
-                .fill(DialPalette.frame)
-                .overlay(Rectangle().strokeBorder(DialPalette.ink, lineWidth: side * 0.006))
-                .frame(width: stemW + (pulled ? w * 0.6 : 0), height: h * 0.16)
-            CrownWheel(phase: store.crownPhase + dragFraction)
-                .frame(width: w, height: h)
-        }
-        .animation(.spring(duration: 0.25), value: pulled)
-        .contentShape(Rectangle().inset(by: -16))
-        .gesture(crownGesture(pulled: pulled))
-        .simultaneousGesture(TapGesture().onEnded { store.toggleCrown() })
-        .accessibilityElement()
-        .accessibilityLabel(pulled ? "竜頭(引き出し中)" : "竜頭")
-        .accessibilityHint("ダブルタップで引く・押し込む。上下スワイプで巻く・針を回す")
-        .accessibilityAdjustableAction { dir in
-            let sign: Double = dir == .increment ? 1 : -1
-            if store.watch.crownPulled { store.turnHands(by: 60 * sign) } else if sign > 0 { store.windCrown() }
-        }
+        return CrownWheel(phase: store.crownPhase + dragFraction)
+            .frame(width: w, height: h)
+            // 引き出すと少し外へ出る
+            .offset(x: pulled ? w * 0.5 : 0)
+            .animation(.spring(duration: 0.25), value: pulled)
+            .contentShape(Rectangle().inset(by: -16))
+            .gesture(crownGesture(pulled: pulled))
+            .simultaneousGesture(TapGesture().onEnded { store.toggleCrown() })
+            .accessibilityElement()
+            .accessibilityLabel(pulled ? "竜頭(引き出し中)" : "竜頭")
+            .accessibilityHint("ダブルタップで引く・押し込む。上下スワイプで巻く・針を回す")
+            .accessibilityAdjustableAction { dir in
+                let sign: Double = dir == .increment ? 1 : -1
+                if store.watch.crownPulled { store.turnHands(by: 60 * sign) } else if sign > 0 { store.windCrown() }
+            }
     }
 
     /// 上下ドラッグ: 押し込んだ状態ならゼンマイを巻く(上方向のみ)、引いた状態なら針を回す。
@@ -112,26 +106,15 @@ struct WatchFaceView: View {
     }
 }
 
-/// 竜頭のギザギザを円筒に見立てて描く。中央ほど濃く太く、上下へ行くほど詰まって薄れる。
-/// phase は回した量(1 = 1クリック)。
+/// 竜頭の溝(横線)だけを円筒に見立てて描く。中央ほど濃く太く間隔が広く、
+/// 上下へ行くほど詰まって薄れて消える。phase は回した量(1 = 1クリック)。
 struct CrownWheel: View {
     var phase: Double
 
     var body: some View {
         Canvas { ctx, size in
-            let ink = DialPalette.ink
-            let line = max(1, size.width * 0.08)
-            let rect = CGRect(origin: .zero, size: size)
-            ctx.fill(Path(rect), with: .color(DialPalette.frame))
-            // 左右の輪郭
-            for x in [line / 2, size.width - line / 2] {
-                var p = Path()
-                p.move(to: CGPoint(x: x, y: 0))
-                p.addLine(to: CGPoint(x: x, y: size.height))
-                ctx.stroke(p, with: .color(ink), lineWidth: line)
-            }
-            // ギザギザ: 15°ごと、1クリックで半目盛り(7.5°)回る
             let radius = size.height / 2
+            // 15°ごとに溝、1クリックで半目盛り(7.5°)回る
             let shift = (phase * 7.5).truncatingRemainder(dividingBy: 15)
             for k in -7...7 {
                 let deg = Double(k) * 15 + shift
@@ -140,13 +123,12 @@ struct CrownWheel: View {
                 let y = radius - radius * sin(a)
                 let depth = cos(a)
                 var p = Path()
-                p.move(to: CGPoint(x: size.width * 0.22, y: y))
-                p.addLine(to: CGPoint(x: size.width * 0.78, y: y))
-                ctx.stroke(p, with: .color(ink.opacity(0.25 + 0.75 * depth)),
-                           lineWidth: max(0.5, size.height * 0.018 * depth))
+                p.move(to: CGPoint(x: 0, y: y))
+                p.addLine(to: CGPoint(x: size.width, y: y))
+                ctx.stroke(p, with: .color(.primary.opacity(0.3 + 0.7 * depth)),
+                           style: StrokeStyle(lineWidth: max(0.5, size.height * 0.022 * depth), lineCap: .round))
             }
         }
-        // 上下をフェードさせる
         .mask(LinearGradient(stops: [
             .init(color: .clear, location: 0),
             .init(color: .black, location: 0.3),
