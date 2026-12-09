@@ -203,11 +203,11 @@ struct WatchWidgetView: View {
     }
 }
 
-/// ホーム画面ウィジェットの地の色(ライトは石の灰色、ダークは黒鉛色)。
+/// ホーム画面ウィジェットの地の色(文字盤と同じ色にして、浮き出しを効かせる)。
 struct WidgetGround: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        scheme == .dark ? Color(hex: 0x1C1D1F) : Color(hex: 0xE6E3DC)
+        DialPalette.surface(scheme)
     }
 }
 

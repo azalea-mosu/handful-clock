@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(ClockStore.self) private var store
     @State private var confirmReplace = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         @Bindable var store = store
@@ -33,7 +34,7 @@ struct ContentView: View {
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(DialPalette.surface(colorScheme))
     }
 
     // MARK: 状態
@@ -231,13 +232,14 @@ struct ContentView: View {
 // MARK: - 部品
 
 struct Card<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(DialPalette.card(colorScheme), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

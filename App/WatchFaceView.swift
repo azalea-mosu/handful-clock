@@ -18,7 +18,7 @@ struct WatchFaceView: View {
                 dial(watch: watch, side: side)
                     .frame(width: side, height: side)
                 crown(pulled: watch.crownPulled, side: side)
-                    .padding(.leading, side * 0.025)
+                    .padding(.leading, -side * 0.035)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

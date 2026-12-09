@@ -35,76 +35,77 @@ struct DialView: View {
         }
     }
 
-    // MARK: シンプル + ガラス(ホーム画面・アプリ)
+    // MARK: 中抜きの線 + ニューモーフィズム(ホーム画面・アプリ)
 
-    /// 白い文字盤に12本の目盛りと黒い針だけ。上にガラスの反射と縁を重ねる。
+    /// 線はすべて二重の輪郭(中抜き)。縁はドーナツ型、時刻の位置は箱、針は細長いカプセル。
+    /// 文字盤は地と同じ色で、すぐ外側の明暗の影で浮き出て見える(ニューモーフィズム)。
     private func drawFull(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
         let showSeconds = style == .full
-        let ink = palette.ink
-        let glassR = r * 0.97
-        let R = r * 0.86 // 目盛りの外端
+        let pal = palette
+        let outerR = r * 0.86      // 影がはみ出す分の余白を残す
+        let innerR = outerR * 0.9  // ドーナツの内側 = 文字の面
+        let line = max(1, r * 0.011)
 
-        // 文字盤
-        ctx.fill(Path(ellipseIn: circle(c, glassR)), with: .color(palette.dial))
+        // 浮き出し: 左上に明るい影、右下に暗い影
+        let disc = Path(ellipseIn: circle(c, outerR))
+        let blur = r * 0.07, offset = r * 0.04
+        ctx.drawLayer { layer in
+            layer.addFilter(.shadow(color: pal.shadowDark, radius: blur, x: offset, y: offset))
+            layer.fill(disc, with: .color(pal.surface))
+        }
+        ctx.drawLayer { layer in
+            layer.addFilter(.shadow(color: pal.shadowLight, radius: blur, x: -offset, y: -offset))
+            layer.fill(disc, with: .color(pal.surface))
+        }
 
-        // 目盛り: 3・6・9・12時は太く短い棒、ほかは細い線
+        // ドーナツ型の縁(外と内の2本の輪郭)
+        ctx.stroke(Path(ellipseIn: circle(c, outerR - line / 2)), with: .color(pal.ink), lineWidth: line)
+        ctx.stroke(Path(ellipseIn: circle(c, innerR)), with: .color(pal.ink), lineWidth: line)
+
+        // 1〜12時の位置: 二重の箱(3・6・9・12時は大きめ)
         for i in 0..<12 {
-            let a = Double(i) * 30
             let quarter = i % 3 == 0
-            var p = Path()
-            p.move(to: point(c, a, R * (quarter ? 0.84 : 0.87)))
-            p.addLine(to: point(c, a, R * (quarter ? 1.0 : 0.985)))
-            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: R * (quarter ? 0.055 : 0.02), lineCap: .butt))
+            let length = innerR * (quarter ? 0.17 : 0.12)
+            let width = innerR * (quarter ? 0.075 : 0.045)
+            let outer = innerR * 0.9
+            let box = CGRect(x: -width / 2, y: -outer, width: width, height: length)
+            outline(&ctx, Path(box), at: c, angle: Double(i) * 30, pal: pal, line: line)
         }
 
-        // 正しい時刻の針(答え合わせ)
+        // 正しい時刻の針(答え合わせ): 細い実線
         if let truth {
-            let blue = palette.truth
-            drawHand(&ctx, c, truth.hour, R * 0.53, R * 0.03, blue)
-            drawHand(&ctx, c, truth.minute, R * 0.76, R * 0.022, blue)
-            if showSeconds { drawHand(&ctx, c, truth.second, R * 0.6, R * 0.01, blue) }
+            drawHand(&ctx, c, truth.hour, innerR * 0.52, line * 1.4, pal.truth)
+            drawHand(&ctx, c, truth.minute, innerR * 0.76, line * 1.2, pal.truth)
+            if showSeconds { drawHand(&ctx, c, truth.second, innerR * 0.82, line, pal.truth) }
         }
 
-        // この時計の針
-        drawHand(&ctx, c, hands.hour, R * 0.53, R * 0.05, ink, tail: R * 0.24)
-        drawHand(&ctx, c, hands.minute, R * 0.76, R * 0.045, ink, tail: R * 0.24)
+        // この時計の針: 中抜きのカプセル
+        hollowHand(&ctx, c, hands.hour, length: innerR * 0.52, tail: innerR * 0.16, width: innerR * 0.075, pal: pal, line: line)
+        hollowHand(&ctx, c, hands.minute, length: innerR * 0.78, tail: innerR * 0.16, width: innerR * 0.06, pal: pal, line: line)
         if showSeconds {
-            drawHand(&ctx, c, hands.second, R * 0.6, R * 0.015, palette.second, tail: R * 0.23)
+            hollowHand(&ctx, c, hands.second, length: innerR * 0.84, tail: innerR * 0.22, width: innerR * 0.028,
+                       pal: pal, line: line * 0.8)
         }
-        ctx.fill(Path(ellipseIn: circle(c, R * 0.11)), with: .color(ink))
-
-        drawGlass(&ctx, c, glassR)
+        // 中心: 二重の丸
+        let hub = Path(ellipseIn: circle(c, innerR * 0.075))
+        ctx.fill(hub, with: .color(pal.surface))
+        ctx.stroke(hub, with: .color(pal.ink), lineWidth: line)
+        ctx.stroke(Path(ellipseIn: circle(c, innerR * 0.025)), with: .color(pal.ink), lineWidth: line)
     }
 
-    /// ガラスの質感: 左上の反射、斜めの光の帯、縁のわずかな陰り。縁そのものは輪郭線だけ。
-    private func drawGlass(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
-        let disc = Path(ellipseIn: circle(c, r))
-        // 左上の三日月形の反射(大きな円から、右下にずらした円を引く)
-        var crescent = Path(ellipseIn: circle(c, r * 0.94))
-        crescent = crescent.subtracting(Path(ellipseIn: circle(CGPoint(x: c.x + r * 0.22, y: c.y + r * 0.3), r * 1.02)))
-        ctx.fill(crescent, with: .linearGradient(
-            Gradient(stops: [.init(color: palette.sheen.opacity(0.10), location: 0),
-                             .init(color: palette.sheen.opacity(0.0), location: 1)]),
-            startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y)))
-        // 斜めに走る細い光の帯
-        ctx.drawLayer { layer in
-            layer.clip(to: disc)
-            var band = Path()
-            band.move(to: CGPoint(x: c.x - r * 0.9, y: c.y - r * 0.15))
-            band.addLine(to: CGPoint(x: c.x - r * 0.15, y: c.y - r * 0.9))
-            band.addLine(to: CGPoint(x: c.x + r * 0.02, y: c.y - r * 0.9))
-            band.addLine(to: CGPoint(x: c.x - r * 0.9, y: c.y + r * 0.02))
-            band.closeSubpath()
-            layer.fill(band, with: .linearGradient(
-                Gradient(colors: [palette.sheen.opacity(0), palette.sheen.opacity(0.07), palette.sheen.opacity(0)]),
-                startPoint: CGPoint(x: c.x - r * 0.9, y: c.y - r * 0.9), endPoint: CGPoint(x: c.x - r * 0.4, y: c.y - r * 0.4)))
-            // 下側の陰り(ガラスの厚み)
-            layer.fill(disc, with: .radialGradient(
-                Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: palette.shade.opacity(0.06), location: 1)]),
-                center: CGPoint(x: c.x, y: c.y - r * 0.06), startRadius: 0, endRadius: r * 1.04))
-        }
-        // 縁は輪郭線だけ
-        ctx.stroke(disc, with: .color(palette.ink), lineWidth: r * 0.018)
+    /// 12時方向を向いた形を angle だけ回し、地の色で塗ってから輪郭を描く(下の線を隠すため)。
+    private func outline(_ ctx: inout GraphicsContext, _ shape: Path, at c: CGPoint, angle: Double,
+                         pal: DialPalette, line: CGFloat) {
+        let t = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: CGFloat(angle * .pi / 180))
+        let p = shape.applying(t)
+        ctx.fill(p, with: .color(pal.surface))
+        ctx.stroke(p, with: .color(pal.ink), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+    }
+
+    private func hollowHand(_ ctx: inout GraphicsContext, _ c: CGPoint, _ angle: Double, length: CGFloat, tail: CGFloat,
+                            width: CGFloat, pal: DialPalette, line: CGFloat) {
+        let rect = CGRect(x: -width / 2, y: -length, width: width, height: length + tail)
+        outline(&ctx, Path(roundedRect: rect, cornerRadius: width / 2), at: c, angle: angle, pal: pal, line: line)
     }
 
     // MARK: 単色(ロック画面)
@@ -153,25 +154,33 @@ struct DialView: View {
     }
 }
 
-/// 文字盤の色。ライトモードは白地に黒い線、ダークモードは黒地に白い線。
-/// 秒針を赤にしたいときは second を Color(hex: 0xD23A22) にする。
+/// 文字盤の色。ライトモードは明るい地に黒い線、ダークモードは暗い地に白い線。
+/// 文字盤は地(surface)と同じ色にして、明暗2つの影で浮き出させる。
 struct DialPalette {
-    let dial: Color
+    /// 画面の地の色(文字盤もこの色)
+    let surface: Color
     let ink: Color
-    let second: Color
     let truth: Color
-    /// ガラスの反射や陰りに使う色(地の色と反対側)
-    let sheen: Color
-    let shade: Color
+    let shadowLight: Color
+    let shadowDark: Color
 
     init(_ scheme: ColorScheme) {
         let dark = scheme == .dark
-        dial = dark ? .black : .white
+        surface = Self.surface(scheme)
         ink = dark ? .white : Color(hex: 0x111111)
-        second = ink
-        truth = dark ? Color(hex: 0x6C9CFF).opacity(0.7) : Color(hex: 0x2A63C9).opacity(0.55)
-        sheen = dark ? .white : Color(white: 0.55)
-        shade = dark ? .white : .black
+        truth = dark ? Color(hex: 0x6C9CFF).opacity(0.8) : Color(hex: 0x2A63C9).opacity(0.6)
+        shadowLight = dark ? Color(hex: 0x34363B) : .white
+        shadowDark = dark ? .black.opacity(0.75) : Color(hex: 0xA3A6B0).opacity(0.7)
+    }
+
+    /// ニューモーフィズムが効くよう、ライトは真っ白でなく淡い灰色、ダークは真っ黒でなく墨色。
+    static func surface(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x232428) : Color(hex: 0xE9EAEE)
+    }
+
+    /// 画面上のカードの色
+    static func card(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x2E3035) : Color(hex: 0xF7F7F9)
     }
 }
 
