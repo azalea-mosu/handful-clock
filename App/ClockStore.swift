@@ -84,9 +84,10 @@ final class ClockStore {
         save()
     }
 
+    /// 機械式の秒針は1秒8ビートなので、画面の更新も毎秒8回で足りる。
     private func startTimer() {
         timer?.invalidate()
-        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / 8, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(timer, forMode: .common)

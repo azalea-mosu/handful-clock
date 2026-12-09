@@ -19,11 +19,29 @@ struct DialView: View {
     /// 機械式のゼンマイ残量(ロック画面の外周の弧で表示)。
     var mainspring: Double?
     var style: Style = .full
+    /// 動かない部分(影・縁・目盛り)と針を別々に描くための指定。
+    var layer: Layer = .all
+
+    enum Layer { case all, face, hands }
 
     @Environment(\.colorScheme) private var colorScheme
     private var palette: DialPalette { DialPalette(colorScheme) }
 
     var body: some View {
+        if style == .glyph {
+            canvas
+        } else if layer == .all {
+            // 影のぼかしは重いので、動かない部分は一度だけ描き、毎フレーム描き直すのは針だけにする
+            ZStack {
+                StaticFace(style: style).equatable()
+                DialView(kind: kind, hands: hands, truth: truth, mainspring: mainspring, style: style, layer: .hands)
+            }
+        } else {
+            canvas
+        }
+    }
+
+    private var canvas: some View {
         Canvas { ctx, size in
             let r = min(size.width, size.height) / 2
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -32,6 +50,14 @@ struct DialView: View {
             } else {
                 drawFull(&ctx, c, r)
             }
+        }
+    }
+
+    /// 文字盤の動かない部分。style が同じなら描き直さない(色の切り替えには追従する)。
+    private struct StaticFace: View, Equatable {
+        let style: Style
+        var body: some View {
+            DialView(kind: .handWound, hands: HandAngles(hour: 0, minute: 0, second: 0), style: style, layer: .face)
         }
     }
 
@@ -48,30 +74,9 @@ struct DialView: View {
 
         // 浮き出し: 左上に明るい影、右下に暗い影。影は文字盤より下の層に描き、
         // 文字盤そのものは単色で一番上に重ねる(光と影が文字盤の上に入り込まないように)
-        let disc = Path(ellipseIn: circle(c, outerR))
-        let blur = r * 0.09, offset = r * 0.07
-        for (color, d) in [(pal.shadowDark, offset), (pal.shadowLight, -offset)] {
-            ctx.drawLayer { layer in
-                layer.addFilter(.shadow(color: color, radius: blur, x: d, y: d))
-                layer.fill(disc, with: .color(pal.surface))
-            }
-        }
         let face = GraphicsContext.Shading.color(pal.surface)
-        ctx.fill(disc, with: face)
-
-        // ドーナツ型の縁(外と内の2本の輪郭)
-        ctx.stroke(Path(ellipseIn: circle(c, outerR - line / 2)), with: .color(pal.ink), lineWidth: line)
-        ctx.stroke(Path(ellipseIn: circle(c, innerR)), with: .color(pal.ink), lineWidth: line)
-
-        // 1〜12時の位置: 二重の箱(3・6・9・12時は大きめ)
-        for i in 0..<12 {
-            let quarter = i % 3 == 0
-            let length = innerR * (quarter ? 0.17 : 0.12)
-            let width = innerR * (quarter ? 0.075 : 0.045)
-            let outer = innerR * 0.9
-            let box = CGRect(x: -width / 2, y: -outer, width: width, height: length)
-            outline(&ctx, Path(box), at: c, angle: Double(i) * 30, pal: pal, fill: face, line: line)
-        }
+        if layer != .hands { drawFace(&ctx, c, r, outerR: outerR, innerR: innerR, line: line, face: face) }
+        guard layer != .face else { return }
 
         // 正しい時刻の針(答え合わせ): 細い実線
         if let truth {
@@ -92,6 +97,35 @@ struct DialView: View {
         ctx.fill(hub, with: face)
         ctx.stroke(hub, with: .color(pal.ink), lineWidth: line)
         ctx.stroke(Path(ellipseIn: circle(c, innerR * 0.025)), with: .color(pal.ink), lineWidth: line)
+    }
+
+    /// 影・文字盤・ドーナツの縁・目盛り(動かない部分)。
+    private func drawFace(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat, outerR: CGFloat, innerR: CGFloat,
+                          line: CGFloat, face: GraphicsContext.Shading) {
+        let pal = palette
+        let disc = Path(ellipseIn: circle(c, outerR))
+        let blur = r * 0.09, offset = r * 0.07
+        for (color, d) in [(pal.shadowDark, offset), (pal.shadowLight, -offset)] {
+            ctx.drawLayer { layer in
+                layer.addFilter(.shadow(color: color, radius: blur, x: d, y: d))
+                layer.fill(disc, with: .color(pal.surface))
+            }
+        }
+        ctx.fill(disc, with: face)
+
+        // ドーナツ型の縁(外と内の2本の輪郭)
+        ctx.stroke(Path(ellipseIn: circle(c, outerR - line / 2)), with: .color(pal.ink), lineWidth: line)
+        ctx.stroke(Path(ellipseIn: circle(c, innerR)), with: .color(pal.ink), lineWidth: line)
+
+        // 1〜12時の位置: 二重の箱(3・6・9・12時は大きめ)
+        for i in 0..<12 {
+            let quarter = i % 3 == 0
+            let length = innerR * (quarter ? 0.17 : 0.12)
+            let width = innerR * (quarter ? 0.075 : 0.045)
+            let outer = innerR * 0.9
+            let box = CGRect(x: -width / 2, y: -outer, width: width, height: length)
+            outline(&ctx, Path(box), at: c, angle: Double(i) * 30, pal: pal, fill: face, line: line)
+        }
     }
 
     /// 12時方向を向いた形を angle だけ回し、文字盤と同じ塗りで埋めてから輪郭を描く(下の線を隠すため)。
