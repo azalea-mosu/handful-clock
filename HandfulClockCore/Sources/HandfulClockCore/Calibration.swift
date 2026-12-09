@@ -60,6 +60,19 @@ public enum Calibration {
     ]
     public static let defaultBatteryLife: Double = 7 * day
 
+    // MARK: 室温(季節と1日の変化)
+
+    /// 1年を通した室温の平均。
+    public static let annualMeanTemperature: Double = 17
+    /// 季節による振れ幅(夏 +8℃、冬 −8℃)。
+    public static let seasonalAmplitude: Double = 8
+    /// 1年で最も暑い日(1月1日を0日目として数えた日数。北半球の8月5日ごろ)。
+    /// 南半球で使うなら半年ずらして 34 にする。
+    public static let warmestDayOfYear: Double = 216
+    /// 1日の中での振れ幅(15時に +5℃、3時に −5℃)。
+    public static let dailyAmplitude: Double = 5
+    public static let tropicalYear: Double = 365.2422
+
     // MARK: 記録
 
     /// ずれの履歴を取る間隔と、保持する最大点数。

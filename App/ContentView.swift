@@ -148,7 +148,7 @@ struct ContentView: View {
         let x = r.exaggeration
         let rows: [(String, Double)] = [
             (w.kind.isMechanical ? "振り角(ゼンマイの力)" : "電圧", r.primary * x),
-            (String(format: "温度 %.0f℃", r.celsius), r.temperature * x),
+            (String(format: "温度 %.0f℃(%@)", r.celsius, Fmt.season(store.now)), r.temperature * x),
             (w.kind.isMechanical ? "姿勢差・ゆらぎ" : "ゆらぎ", r.positional * x),
             ("個体差", r.individual * x),
             (w.kind.isMechanical ? "緩急針" : "トリマー", r.regulator * x),

@@ -24,6 +24,32 @@ final class WatchTests: XCTestCase {
         XCTAssertLessThan(Physics.voltage(used: 1), Calibration.stopVoltage)
     }
 
+    func testSeasonalTemperature() {
+        let tz = ctx.timeZone
+        let summer: Double = 1_785_855_600 // 2026-08-05 0:00 JST
+        let winter: Double = 1_770_130_800 // 2026-02-04 0:00 JST
+        XCTAssertEqual(Physics.seasonalMeanTemperature(at: summer, timeZone: tz), 25, accuracy: 0.2)
+        XCTAssertEqual(Physics.seasonalMeanTemperature(at: winter, timeZone: tz), 9, accuracy: 0.2)
+        // 1日の中では 15時が最高、3時が最低
+        XCTAssertEqual(Physics.ambientTemperature(at: summer + 15 * h, timeZone: tz), 30, accuracy: 0.2)
+        XCTAssertEqual(Physics.ambientTemperature(at: winter + 3 * h, timeZone: tz), 4, accuracy: 0.2)
+    }
+
+    func testRegulatedInSummerDriftsAgainInWinter() {
+        let summer: Double = 1_785_855_600
+        let winter: Double = 1_770_130_800 + 365 * 24 * h // 翌年の冬
+        // 夏に1日の平均歩度がゼロになるよう緩急針を合わせる(ゆらぎは除く)
+        var w = Watch(kind: .handWound, at: summer, seed: 21)
+        w.mainspring = 1
+        let mean: (Double) -> Double = { start in
+            stride(from: start, to: start + 24 * self.h, by: self.h).map { w.rateBreakdown(at: $0, context: self.ctx) }
+                .map { $0.raw - $0.positional }.reduce(0, +) / 24
+        }
+        w.regulator = -mean(summer)
+        XCTAssertEqual(mean(summer), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(mean(winter), 4, "冬は冷えて進む(−0.3秒/日/℃ × 約16℃)")
+    }
+
     // MARK: 機械式
 
     func testHandWoundStopsAfterPowerReserveAndThenFreezes() {

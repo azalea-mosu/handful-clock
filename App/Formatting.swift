@@ -33,6 +33,16 @@ enum Fmt {
         return f
     }()
 
+    /// 季節の名前(北半球)。
+    static func season(_ t: Double) -> String {
+        switch Calendar.current.component(.month, from: Date(timeIntervalSince1970: t)) {
+        case 3...5: return "春"
+        case 6...8: return "夏"
+        case 9...11: return "秋"
+        default: return "冬"
+        }
+    }
+
     static func time(_ t: Double) -> String { clock.string(from: Date(timeIntervalSince1970: t)) }
     static func stamp(_ t: Double) -> String { stamp.string(from: Date(timeIntervalSince1970: t)) }
 }

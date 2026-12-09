@@ -48,10 +48,26 @@ public enum Physics {
 
     // MARK: 環境
 
-    /// 室温の簡易モデル: 15時に最高 24℃、3時に最低 12℃。
+    /// 室温の簡易モデル: 季節の変化(夏 25℃前後、冬 9℃前後)に、1日の変化(15時に最高、3時に最低)が重なる。
+    /// 季節で平均温度が動くので、一度緩急針を合わせても、季節が変わればまたずれていく。
     public static func ambientTemperature(at t: Double, timeZone: TimeZone) -> Double {
-        let local = t + Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: t)))
-        let hour = local.truncatingRemainder(dividingBy: Calibration.day) / Calibration.hour
-        return 18 + 6 * sin(2 * .pi * (hour - 9) / 24)
+        seasonalMeanTemperature(at: t, timeZone: timeZone) + dailySwing(at: t, timeZone: timeZone)
+    }
+
+    /// その日の平均室温(季節の分だけ)。
+    public static func seasonalMeanTemperature(at t: Double, timeZone: TimeZone) -> Double {
+        let days = localTime(t, timeZone) / Calibration.day
+        let dayOfYear = days.truncatingRemainder(dividingBy: Calibration.tropicalYear)
+        let phase = 2 * .pi * (dayOfYear - Calibration.warmestDayOfYear) / Calibration.tropicalYear
+        return Calibration.annualMeanTemperature + Calibration.seasonalAmplitude * cos(phase)
+    }
+
+    static func dailySwing(at t: Double, timeZone: TimeZone) -> Double {
+        let hour = localTime(t, timeZone).truncatingRemainder(dividingBy: Calibration.day) / Calibration.hour
+        return Calibration.dailyAmplitude * sin(2 * .pi * (hour - 9) / 24)
+    }
+
+    static func localTime(_ t: Double, _ timeZone: TimeZone) -> Double {
+        t + Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: t)))
     }
 }
