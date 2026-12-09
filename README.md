@@ -32,7 +32,7 @@
 - 「誰も触らなかった場合」の2時間先までを前もって計算しています。歩いて自動巻きが巻かれた分は、アプリを開いたときに反映されます
 - 止まった時計には警告マークが付きます。タップするとその時計の画面が開きます
 
-アプリとウィジェットは App Group(`group.com.example.handfulclock`)で状態ファイルを共有しています。実機で動かすときは、Apple Developer で自分の App Group を登録して書き換えてください。
+アプリとウィジェットは App Group(`group.<prefix>.handfulclock`)で状態ファイルを共有しています。`<prefix>` はビルド設定 `BUNDLE_ID_PREFIX` で決まります。
 
 ## 構成
 
@@ -60,7 +60,44 @@ xcodegen                 # HandfulClock.xcodeproj を生成
 open HandfulClock.xcodeproj
 ```
 
-シミュレーターでも動きますが、歩数計(自動巻き)と振動は実機でしか確かめられません。実機で動かすときは `project.yml` の `DEVELOPMENT_TEAM` に自分の Team ID を入れてください。
+シミュレーターでも動きますが、歩数計(自動巻き)と振動は実機でしか確かめられません。実機で動かすときは `project.yml` の `DEVELOPMENT_TEAM` と `BUNDLE_ID_PREFIX` を自分のものにしてください。
+
+## iPhone に入れる(TestFlight、Mac 不要)
+
+GitHub Actions で署名して App Store Connect にアップロードし、iPhone の TestFlight アプリから入れます。Apple Developer Program(年 99 ドル)が必要です。
+
+### 1. Apple 側の準備(最初の1回だけ)
+
+1. [Apple Developer Program](https://developer.apple.com/programs/) に登録する
+2. 逆ドメインのプレフィックスを決める(例: `com.yourname`)。以下 `<prefix>` と書く
+3. [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) で登録する
+   - App Groups: `group.<prefix>.handfulclock`
+   - App ID: `<prefix>.handfulclock`(Capabilities で App Groups をオンにし、上のグループを選ぶ)
+   - App ID: `<prefix>.handfulclock.widget`(同じく App Groups をオンにして同じグループを選ぶ)
+4. [App Store Connect](https://appstoreconnect.apple.com/) の「アプリ」→「+」→「新規 App」で、バンドル ID `<prefix>.handfulclock` のアプリを作る(名前は「手のかかる時計」など。SKU は何でもよい)
+5. App Store Connect の「ユーザとアクセス」→「統合」→「App Store Connect API」で、アクセス権「Admin」のキーを作る。Key ID・Issuer ID を控え、`.p8` ファイルをダウンロードする(ダウンロードは1回しかできない)
+6. [Membership](https://developer.apple.com/account) ページで Team ID を控える
+
+### 2. GitHub 側の設定
+
+リポジトリの Settings → Secrets and variables → Actions で登録する。
+
+| 種類 | 名前 | 値 |
+|---|---|---|
+| Secret | `APPLE_TEAM_ID` | Team ID |
+| Secret | `ASC_KEY_ID` | Key ID |
+| Secret | `ASC_ISSUER_ID` | Issuer ID |
+| Secret | `ASC_KEY_P8` | `.p8` ファイルの中身をそのまま貼る(`-----BEGIN PRIVATE KEY-----` から最後の行まで) |
+| Variable | `BUNDLE_ID_PREFIX` | `<prefix>`(例: `com.yourname`) |
+
+### 3. アップロードしてインストール
+
+1. Actions タブ →「TestFlight」→「Run workflow」
+2. 成功したら 10〜30 分ほどで App Store Connect の TestFlight にビルドが現れる
+3. App Store Connect の TestFlight →「内部テスト」でグループを作り、自分を追加する
+4. iPhone に TestFlight アプリを入れ、届いた招待から「手のかかる時計」をインストールする
+
+2回目以降は「Run workflow」を押すだけで、新しいビルドが TestFlight に届きます(TestFlight のビルドは 90 日で期限切れ)。
 
 ## テスト(計算部分)
 

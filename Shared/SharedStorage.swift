@@ -25,11 +25,16 @@ struct AppState: Codable {
 
 /// アプリとウィジェットが同じ状態ファイルを読むための保存場所(App Group)。
 enum SharedStorage {
-    static let appGroup = "group.com.example.handfulclock"
+    /// Info.plist の AppGroupIdentifier(ビルド設定 APP_GROUP_ID から入る)。
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String
+        ?? "group.com.example.handfulclock"
     private static let fileName = "handful-clock.json"
 
     /// App Group が使えない環境(署名なしのビルドなど)ではアプリ専用の場所に保存する。
-    static var fileURL: URL {
+    /// 保存のたびに App Group を問い合わせないよう、一度だけ決める。
+    static let fileURL: URL = resolveFileURL()
+
+    private static func resolveFileURL() -> URL {
         if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
             return group.appendingPathComponent(fileName)
         }
