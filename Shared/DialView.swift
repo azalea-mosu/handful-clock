@@ -112,7 +112,7 @@ struct DialView: View {
         // 両端の目盛り
         for a in [-150.0, -30.0] {
             var p = Path()
-            let rad = a * .pi / 180
+            let rad = CGFloat(a * .pi / 180)
             p.move(to: CGPoint(x: center.x + cos(rad) * radius * 0.82, y: center.y + sin(rad) * radius * 0.82))
             p.addLine(to: CGPoint(x: center.x + cos(rad) * radius * 1.18, y: center.y + sin(rad) * radius * 1.18))
             ctx.stroke(p, with: .color(ink), lineWidth: radius * 0.05)

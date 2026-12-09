@@ -136,7 +136,7 @@ struct CrownWheel: View {
             for k in -7...7 {
                 let deg = Double(k) * 15 + shift
                 guard abs(deg) < 88 else { continue }
-                let a = deg * .pi / 180
+                let a = CGFloat(deg * .pi / 180)
                 let y = radius - radius * sin(a)
                 let depth = cos(a)
                 var p = Path()
