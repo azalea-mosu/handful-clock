@@ -46,22 +46,17 @@ struct DialView: View {
         let innerR = outerR * 0.9  // ドーナツの内側 = 文字の面
         let line = max(1, r * 0.011)
 
-        // 浮き出し: 左上に明るい影、右下に暗い影
+        // 浮き出し: 左上に明るい影、右下に暗い影。影は文字盤より下の層に描き、
+        // 文字盤そのものは単色で一番上に重ねる(光と影が文字盤の上に入り込まないように)
         let disc = Path(ellipseIn: circle(c, outerR))
         let blur = r * 0.09, offset = r * 0.07
-        ctx.drawLayer { layer in
-            layer.addFilter(.shadow(color: pal.shadowDark, radius: blur, x: offset, y: offset))
-            layer.fill(disc, with: .color(pal.surface))
+        for (color, d) in [(pal.shadowDark, offset), (pal.shadowLight, -offset)] {
+            ctx.drawLayer { layer in
+                layer.addFilter(.shadow(color: color, radius: blur, x: d, y: d))
+                layer.fill(disc, with: .color(pal.surface))
+            }
         }
-        ctx.drawLayer { layer in
-            layer.addFilter(.shadow(color: pal.shadowLight, radius: blur, x: -offset, y: -offset))
-            layer.fill(disc, with: .color(pal.surface))
-        }
-        // 面のふくらみ: 左上が明るく、右下が少し暗い。中抜きの部品の中も同じ塗りにする
-        let face = GraphicsContext.Shading.linearGradient(
-            Gradient(colors: [pal.faceLight, pal.faceDark]),
-            startPoint: CGPoint(x: c.x - outerR, y: c.y - outerR),
-            endPoint: CGPoint(x: c.x + outerR, y: c.y + outerR))
+        let face = GraphicsContext.Shading.color(pal.surface)
         ctx.fill(disc, with: face)
 
         // ドーナツ型の縁(外と内の2本の輪郭)
@@ -169,9 +164,6 @@ struct DialPalette {
     let truth: Color
     let shadowLight: Color
     let shadowDark: Color
-    /// 文字盤の面のグラデーション(左上 → 右下)
-    let faceLight: Color
-    let faceDark: Color
 
     init(_ scheme: ColorScheme) {
         let dark = scheme == .dark
@@ -180,8 +172,6 @@ struct DialPalette {
         truth = dark ? Color(hex: 0x6C9CFF).opacity(0.8) : Color(hex: 0x2A63C9).opacity(0.6)
         shadowLight = dark ? Color(hex: 0x3E4148) : .white
         shadowDark = dark ? .black.opacity(0.9) : Color(hex: 0xA7ABB8)
-        faceLight = dark ? Color(hex: 0x2B2D32) : Color(hex: 0xF3F4F7)
-        faceDark = dark ? Color(hex: 0x1F2024) : Color(hex: 0xDFE0E5)
     }
 
     /// ニューモーフィズムが効くよう、ライトは真っ白でなく淡い灰色、ダークは真っ黒でなく墨色。
