@@ -89,12 +89,36 @@ jobs:
 
       # ブラウザで iOS シミュレーターを動かせるサービス(Appetize.io など)に
       # そのままアップロードできる zip(Intel / Apple シリコン両対応のシミュレーター用ビルド)
-      - name: Package simulator app
+      # Appetize などに渡す用は Release でビルドする(Debug は本体が .debug.dylib に分かれ、
+      # 外部のシミュレーターでは起動しないことがあるため)
+      - name: Build and package simulator app (Release)
         run: |
-          APP=$(find build/Build/Products -name "HandfulClock.app" -maxdepth 2 | head -1)
-          lipo -info "$APP/HandfulClock" || true
+          set -o pipefail
+          xcodebuild build \
+            -project HandfulClock.xcodeproj \
+            -scheme HandfulClock \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build-release \
+            ONLY_ACTIVE_ARCH=NO \
+            ENABLE_DEBUG_DYLIB=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build-release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build-release.log
+          APP=build-release/Build/Products/Release-iphonesimulator/HandfulClock.app
+          lipo -info "$APP/HandfulClock"
+          ls "$APP"
+          # 念のため CI のシミュレーターでも起動できることを確かめる
+          UDID=${{ steps.sim.outputs.udid }}
+          xcrun simctl uninstall "$UDID" com.example.handfulclock || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.example.handfulclock
+          sleep 5
+          xcrun simctl io "$UDID" screenshot release-check.png
+          sips -Z 600 release-check.png --out release-check-small.png >/dev/null
+          base64 -i release-check-small.png | fold -w 2000 | sed "s/^/SHOT-release:/"
           ditto -c -k --keepParent "$APP" HandfulClock-simulator.zip
-          # zip の一番上に HandfulClock.app フォルダがあることを確認
           unzip -l HandfulClock-simulator.zip | head -8
 
       - name: Upload simulator app
