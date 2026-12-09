@@ -80,6 +80,20 @@ extension Condition {
     }
 
     var isWarning: Bool { self != .running }
+
+    /// ウィジェット用の短い表記。
+    var shortLabel: String {
+        switch self {
+        case .running: return "動作中"
+        case .lowPower: return "ゼンマイ残りわずか"
+        case .endOfLife: return "電池寿命予告"
+        case .skipping: return "運針の取りこぼし"
+        case .settingTime: return "時刻合わせ中"
+        case .unwound: return "ゼンマイ切れで停止"
+        case .batteryDead: return "電池切れで停止"
+        case .noBattery: return "電池なし"
+        }
+    }
 }
 
 extension WatchEvent {

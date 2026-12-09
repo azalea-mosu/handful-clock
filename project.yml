@@ -1,5 +1,5 @@
 # XcodeGen の設定。Mac で `brew install xcodegen && xcodegen` を実行すると
-# HandfulClock.xcodeproj が生成される。
+# HandfulClock.xcodeproj が生成される(CI でも同じ手順でビルドしている)。
 name: HandfulClock
 options:
   bundleIdPrefix: com.example
@@ -9,14 +9,29 @@ options:
 packages:
   HandfulClockCore:
     path: HandfulClockCore
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    # 実機で動かすときは自分の Team ID を入れる
+    DEVELOPMENT_TEAM: ""
 targets:
   HandfulClock:
     type: application
     platform: iOS
     sources:
       - App
+      - Shared
     dependencies:
       - package: HandfulClockCore
+      - target: HandfulClockWidget
+    entitlements:
+      path: App/HandfulClock.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.handfulclock
     info:
       path: App/Info.plist
       properties:
@@ -26,12 +41,34 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.handfulclock
+            CFBundleURLSchemes:
+              - handfulclock
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.handfulclock
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
-        SWIFT_VERSION: "5.0"
-        TARGETED_DEVICE_FAMILY: "1"
-        # 実機で動かすときは自分の Team ID を入れる
-        DEVELOPMENT_TEAM: ""
+
+  HandfulClockWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+    dependencies:
+      - package: HandfulClockCore
+    entitlements:
+      path: Widget/HandfulClockWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.handfulclock
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: 手のかかる時計
+        CFBundleDevelopmentRegion: ja
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.handfulclock.widget

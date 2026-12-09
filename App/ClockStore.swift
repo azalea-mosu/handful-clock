@@ -1,22 +1,7 @@
 import Foundation
 import HandfulClockCore
 import Observation
-
-/// 保存される状態。3種類の時計はどれを表示していても裏で同時に狂い続ける。
-struct AppState: Codable {
-    var watches: [Watch]
-    var selected: MovementKind = .automatic
-    /// ずれの誇張倍率(1 = 実機並み)。
-    var exaggeration: Double = 10
-    /// 答え合わせ(正しい時刻の針とずれの数字)を表示するか。
-    var reveal = true
-    /// 歩数計の履歴をどこまで取り込んだか。
-    var pedometerSyncedUntil: Double
-
-    static func fresh(at t: Double) -> AppState {
-        AppState(watches: MovementKind.allCases.map { Watch(kind: $0, at: t) }, pedometerSyncedUntil: t)
-    }
-}
+import WidgetKit
 
 @MainActor
 @Observable
@@ -35,12 +20,10 @@ final class ClockStore {
     init() {
         let t = Date().timeIntervalSince1970
         now = t
-        state = Self.load() ?? .fresh(at: t)
+        state = SharedStorage.load() ?? .fresh(at: t)
     }
 
-    var context: SimulationContext {
-        SimulationContext(exaggeration: state.exaggeration, timeZone: .current)
-    }
+    var context: SimulationContext { state.context }
 
     var watch: Watch { state.watches.first { $0.kind == state.selected }! }
 
@@ -80,6 +63,7 @@ final class ClockStore {
         tick()
         state.pedometerSyncedUntil = now
         save()
+        refreshWidgets()
     }
 
     private func catchUp() async {
@@ -158,6 +142,7 @@ final class ClockStore {
         }
         Haptics.crownToggle()
         save()
+        refreshWidgets()
     }
 
     func turnHands(by seconds: Double) {
@@ -168,12 +153,14 @@ final class ClockStore {
         mutate { w, t in w.removeBattery(at: t) }
         Haptics.crownToggle()
         save()
+        refreshWidgets()
     }
 
     func insertBattery() {
         mutate { w, t in w.insertBattery(at: t) }
         Haptics.crownToggle()
         save()
+        refreshWidgets()
     }
 
     func setRegulator(_ value: Double) {
@@ -190,24 +177,18 @@ final class ClockStore {
         guard let i = state.watches.firstIndex(where: { $0.kind == state.selected }) else { return }
         state.watches[i] = Watch(kind: state.selected, at: t)
         save()
+        refreshWidgets()
     }
 
     // MARK: 保存
 
-    private static var fileURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("handful-clock.json")
-    }
-
-    private static func load() -> AppState? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(AppState.self, from: data)
-    }
-
     func save() {
         lastSave = now
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        SharedStorage.save(state)
+    }
+
+    /// ウィジェットに描き直してもらう(巻いた・合わせた・電池を替えたなど)。
+    private func refreshWidgets() {
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
