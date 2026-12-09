@@ -20,6 +20,9 @@ struct DialView: View {
     var mainspring: Double?
     var style: Style = .full
 
+    @Environment(\.colorScheme) private var colorScheme
+    private var palette: DialPalette { DialPalette(colorScheme) }
+
     var body: some View {
         Canvas { ctx, size in
             let r = min(size.width, size.height) / 2
@@ -37,12 +40,12 @@ struct DialView: View {
     /// 白い文字盤に12本の目盛りと黒い針だけ。上にガラスの反射と縁を重ねる。
     private func drawFull(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
         let showSeconds = style == .full
-        let ink = DialPalette.ink
+        let ink = palette.ink
         let glassR = r * 0.97
         let R = r * 0.86 // 目盛りの外端
 
         // 文字盤
-        ctx.fill(Path(ellipseIn: circle(c, glassR)), with: .color(DialPalette.dial))
+        ctx.fill(Path(ellipseIn: circle(c, glassR)), with: .color(palette.dial))
 
         // 目盛り: 3・6・9・12時は太く短い棒、ほかは細い線
         for i in 0..<12 {
@@ -56,7 +59,7 @@ struct DialView: View {
 
         // 正しい時刻の針(答え合わせ)
         if let truth {
-            let blue = DialPalette.truth
+            let blue = palette.truth
             drawHand(&ctx, c, truth.hour, R * 0.53, R * 0.03, blue)
             drawHand(&ctx, c, truth.minute, R * 0.76, R * 0.022, blue)
             if showSeconds { drawHand(&ctx, c, truth.second, R * 0.6, R * 0.01, blue) }
@@ -66,7 +69,7 @@ struct DialView: View {
         drawHand(&ctx, c, hands.hour, R * 0.53, R * 0.05, ink, tail: R * 0.24)
         drawHand(&ctx, c, hands.minute, R * 0.76, R * 0.045, ink, tail: R * 0.24)
         if showSeconds {
-            drawHand(&ctx, c, hands.second, R * 0.6, R * 0.015, DialPalette.second, tail: R * 0.23)
+            drawHand(&ctx, c, hands.second, R * 0.6, R * 0.015, palette.second, tail: R * 0.23)
         }
         ctx.fill(Path(ellipseIn: circle(c, R * 0.11)), with: .color(ink))
 
@@ -80,8 +83,8 @@ struct DialView: View {
         var crescent = Path(ellipseIn: circle(c, r * 0.94))
         crescent = crescent.subtracting(Path(ellipseIn: circle(CGPoint(x: c.x + r * 0.22, y: c.y + r * 0.3), r * 1.02)))
         ctx.fill(crescent, with: .linearGradient(
-            Gradient(stops: [.init(color: Color(white: 0.55).opacity(0.10), location: 0),
-                             .init(color: Color(white: 0.55).opacity(0.0), location: 1)]),
+            Gradient(stops: [.init(color: palette.sheen.opacity(0.10), location: 0),
+                             .init(color: palette.sheen.opacity(0.0), location: 1)]),
             startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y)))
         // 斜めに走る細い光の帯
         ctx.drawLayer { layer in
@@ -93,15 +96,15 @@ struct DialView: View {
             band.addLine(to: CGPoint(x: c.x - r * 0.9, y: c.y + r * 0.02))
             band.closeSubpath()
             layer.fill(band, with: .linearGradient(
-                Gradient(colors: [.white.opacity(0), Color(white: 0.6).opacity(0.07), .white.opacity(0)]),
+                Gradient(colors: [palette.sheen.opacity(0), palette.sheen.opacity(0.07), palette.sheen.opacity(0)]),
                 startPoint: CGPoint(x: c.x - r * 0.9, y: c.y - r * 0.9), endPoint: CGPoint(x: c.x - r * 0.4, y: c.y - r * 0.4)))
             // 下側の陰り(ガラスの厚み)
             layer.fill(disc, with: .radialGradient(
-                Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: .black.opacity(0.06), location: 1)]),
+                Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: palette.shade.opacity(0.06), location: 1)]),
                 center: CGPoint(x: c.x, y: c.y - r * 0.06), startRadius: 0, endRadius: r * 1.04))
         }
         // 縁は輪郭線だけ
-        ctx.stroke(disc, with: .color(DialPalette.ink), lineWidth: r * 0.018)
+        ctx.stroke(disc, with: .color(palette.ink), lineWidth: r * 0.018)
     }
 
     // MARK: 単色(ロック画面)
@@ -150,12 +153,26 @@ struct DialView: View {
     }
 }
 
-/// 文字盤の色。秒針を赤にしたいときは second を Color(hex: 0xD23A22) にする。
-enum DialPalette {
-    static let dial = Color.white
-    static let ink = Color(hex: 0x111111)
-    static let second = Color(hex: 0x111111)
-    static let truth = Color(hex: 0x2A63C9).opacity(0.55)
+/// 文字盤の色。ライトモードは白地に黒い線、ダークモードは黒地に白い線。
+/// 秒針を赤にしたいときは second を Color(hex: 0xD23A22) にする。
+struct DialPalette {
+    let dial: Color
+    let ink: Color
+    let second: Color
+    let truth: Color
+    /// ガラスの反射や陰りに使う色(地の色と反対側)
+    let sheen: Color
+    let shade: Color
+
+    init(_ scheme: ColorScheme) {
+        let dark = scheme == .dark
+        dial = dark ? .black : .white
+        ink = dark ? .white : Color(hex: 0x111111)
+        second = ink
+        truth = dark ? Color(hex: 0x6C9CFF).opacity(0.7) : Color(hex: 0x2A63C9).opacity(0.55)
+        sheen = dark ? .white : Color(white: 0.55)
+        shade = dark ? .white : .black
+    }
 }
 
 extension HandAngles {
