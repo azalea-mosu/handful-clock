@@ -93,12 +93,16 @@ jobs:
         run: |
           APP=$(find build/Build/Products -name "HandfulClock.app" -maxdepth 2 | head -1)
           lipo -info "$APP/HandfulClock" || true
-          ditto -c -k --sequesterRsrc --keepParent "$APP" HandfulClock-simulator.zip
+          ditto -c -k --keepParent "$APP" HandfulClock-simulator.zip
+          # zip の一番上に HandfulClock.app フォルダがあることを確認
+          unzip -l HandfulClock-simulator.zip | head -8
 
       - name: Upload simulator app
         uses: actions/upload-artifact@v4
         with:
-          name: HandfulClock-simulator
+          # GitHub はダウンロード時にさらに zip で包むので、展開して中の
+          # HandfulClock-simulator.zip を Appetize にアップロードする
+          name: HandfulClock-simulator (unzip once, then upload the inner zip)
           path: HandfulClock-simulator.zip
           retention-days: 14
 
