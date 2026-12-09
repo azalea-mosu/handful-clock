@@ -60,6 +60,7 @@ jobs:
             -scheme HandfulClock \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
@@ -85,6 +86,21 @@ jobs:
             echo "::endgroup::"
             xcrun simctl terminate "$UDID" com.example.handfulclock || true
           done
+
+      # ブラウザで iOS シミュレーターを動かせるサービス(Appetize.io など)に
+      # そのままアップロードできる zip(Intel / Apple シリコン両対応のシミュレーター用ビルド)
+      - name: Package simulator app
+        run: |
+          APP=$(find build/Build/Products -name "HandfulClock.app" -maxdepth 2 | head -1)
+          lipo -info "$APP/HandfulClock" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP" HandfulClock-simulator.zip
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: HandfulClock-simulator
+          path: HandfulClock-simulator.zip
+          retention-days: 14
 
       - name: Upload screenshots and build log
         if: always()
