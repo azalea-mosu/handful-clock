@@ -201,7 +201,7 @@ struct WatchFaceView: View {
     }
 
     private func point(_ c: CGPoint, _ degrees: Double, _ length: CGFloat) -> CGPoint {
-        let a = degrees * .pi / 180
+        let a = CGFloat(degrees * .pi / 180)
         return CGPoint(x: c.x + sin(a) * length, y: c.y - cos(a) * length)
     }
 }
