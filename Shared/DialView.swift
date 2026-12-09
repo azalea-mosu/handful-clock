@@ -41,11 +41,8 @@ struct DialView: View {
         let glassR = r * 0.97
         let R = r * 0.86 // 目盛りの外端
 
-        // 文字盤(柔らかい影を落とす)
-        ctx.drawLayer { layer in
-            layer.addFilter(.shadow(color: .black.opacity(0.18), radius: r * 0.05, x: 0, y: r * 0.025))
-            layer.fill(Path(ellipseIn: circle(c, glassR)), with: .color(DialPalette.dial))
-        }
+        // 文字盤
+        ctx.fill(Path(ellipseIn: circle(c, glassR)), with: .color(DialPalette.dial))
 
         // 目盛り: 3・6・9・12時は太く短い棒、ほかは細い線
         for i in 0..<12 {
@@ -76,7 +73,7 @@ struct DialView: View {
         drawGlass(&ctx, c, glassR)
     }
 
-    /// ガラスの質感: 左上の反射、縁のきらめき、下側のわずかな陰り。
+    /// ガラスの質感: 左上の反射、斜めの光の帯、縁のわずかな陰り。縁そのものは輪郭線だけ。
     private func drawGlass(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
         let disc = Path(ellipseIn: circle(c, r))
         // 左上の三日月形の反射(大きな円から、右下にずらした円を引く)
@@ -103,12 +100,8 @@ struct DialView: View {
                 Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: .black.opacity(0.06), location: 1)]),
                 center: CGPoint(x: c.x, y: c.y - r * 0.06), startRadius: 0, endRadius: r * 1.04))
         }
-        // 縁: 左上は明るく、右下は少し暗い
-        ctx.stroke(disc, with: .linearGradient(
-            Gradient(colors: [Color(white: 0.92), Color(white: 0.62)]),
-            startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x + r, y: c.y + r)),
-            lineWidth: r * 0.025)
-        ctx.stroke(Path(ellipseIn: circle(c, r * 0.985)), with: .color(.white.opacity(0.9)), lineWidth: r * 0.008)
+        // 縁は輪郭線だけ
+        ctx.stroke(disc, with: .color(DialPalette.ink), lineWidth: r * 0.018)
     }
 
     // MARK: 単色(ロック画面)
