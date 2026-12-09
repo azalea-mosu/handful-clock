@@ -16,7 +16,7 @@ struct DialView: View {
     var hands: HandAngles
     /// 正しい時刻の針(答え合わせ)。nil なら描かない。
     var truth: HandAngles?
-    /// 機械式のゼンマイ残量(パワーリザーブ表示用)。
+    /// 機械式のゼンマイ残量(ロック画面の外周の弧で表示)。
     var mainspring: Double?
     var style: Style = .full
 
@@ -32,95 +32,83 @@ struct DialView: View {
         }
     }
 
-    // MARK: フラット(ホーム画面・アプリ)
+    // MARK: シンプル + ガラス(ホーム画面・アプリ)
 
-    /// 線と面だけの2Dの時計。灰色のフレームと白い文字盤を黒い輪郭で縁取り、数字は置かない。
+    /// 白い文字盤に12本の目盛りと黒い針だけ。上にガラスの反射と縁を重ねる。
     private func drawFull(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
         let showSeconds = style == .full
         let ink = DialPalette.ink
-        let line = r * 0.022
-        let caseR = r - line / 2
-        let dialR = r * 0.86
+        let glassR = r * 0.97
+        let R = r * 0.86 // 目盛りの外端
 
-        // フレーム(灰色に黒い輪郭)と文字盤(白に黒い輪郭)
-        ctx.fill(Path(ellipseIn: circle(c, caseR)), with: .color(DialPalette.frame))
-        ctx.stroke(Path(ellipseIn: circle(c, caseR)), with: .color(ink), lineWidth: line)
-        ctx.fill(Path(ellipseIn: circle(c, dialR)), with: .color(DialPalette.dial))
-        ctx.stroke(Path(ellipseIn: circle(c, dialR)), with: .color(ink), lineWidth: line)
+        // 文字盤(柔らかい影を落とす)
+        ctx.drawLayer { layer in
+            layer.addFilter(.shadow(color: .black.opacity(0.18), radius: r * 0.05, x: 0, y: r * 0.025))
+            layer.fill(Path(ellipseIn: circle(c, glassR)), with: .color(DialPalette.dial))
+        }
 
-        // 目盛り(数字なし)
-        for i in 0..<60 {
-            let hourMark = i % 5 == 0
-            if !hourMark && style == .widget && r < 60 { continue }
-            let quarter = i % 15 == 0
-            let a = Double(i) * 6
+        // 目盛り: 3・6・9・12時は太く短い棒、ほかは細い線
+        for i in 0..<12 {
+            let a = Double(i) * 30
+            let quarter = i % 3 == 0
             var p = Path()
-            p.move(to: point(c, a, dialR * 0.93))
-            p.addLine(to: point(c, a, dialR * (quarter ? 0.74 : hourMark ? 0.8 : 0.88)))
-            ctx.stroke(p, with: .color(ink),
-                       style: StrokeStyle(lineWidth: hourMark ? r * (quarter ? 0.04 : 0.028) : r * 0.01, lineCap: .butt))
-        }
-
-        // ロゴと型式
-        if style == .full {
-            ctx.draw(Text("HANDFUL").font(.system(size: r * 0.07, weight: .semibold)).kerning(r * 0.012)
-                .foregroundColor(ink), at: CGPoint(x: c.x, y: c.y + r * 0.32))
-            ctx.draw(Text(kind.dialCaption).font(.system(size: r * 0.042))
-                .foregroundColor(ink.opacity(0.6)), at: CGPoint(x: c.x, y: c.y + r * 0.42))
-        }
-
-        // パワーリザーブ表示(機械式のみ)
-        if let level = mainspring {
-            drawPowerReserve(&ctx, center: CGPoint(x: c.x, y: c.y - r * 0.2), radius: r * 0.2, level: level,
-                             label: style == .full)
+            p.move(to: point(c, a, R * (quarter ? 0.84 : 0.87)))
+            p.addLine(to: point(c, a, R * (quarter ? 1.0 : 0.985)))
+            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: R * (quarter ? 0.055 : 0.02), lineCap: .butt))
         }
 
         // 正しい時刻の針(答え合わせ)
         if let truth {
             let blue = DialPalette.truth
-            drawHand(&ctx, c, truth.hour, dialR * 0.5, r * 0.025, blue)
-            drawHand(&ctx, c, truth.minute, dialR * 0.8, r * 0.018, blue)
-            if showSeconds { drawHand(&ctx, c, truth.second, dialR * 0.86, r * 0.008, blue) }
+            drawHand(&ctx, c, truth.hour, R * 0.53, R * 0.03, blue)
+            drawHand(&ctx, c, truth.minute, R * 0.76, R * 0.022, blue)
+            if showSeconds { drawHand(&ctx, c, truth.second, R * 0.6, R * 0.01, blue) }
         }
 
-        // この時計の針(平らな黒、秒針だけ赤)
-        drawHand(&ctx, c, hands.hour, dialR * 0.5, r * 0.06, ink, tail: dialR * 0.1, lineCap: .butt)
-        drawHand(&ctx, c, hands.minute, dialR * 0.82, r * 0.04, ink, tail: dialR * 0.12, lineCap: .butt)
+        // この時計の針
+        drawHand(&ctx, c, hands.hour, R * 0.53, R * 0.05, ink, tail: R * 0.24)
+        drawHand(&ctx, c, hands.minute, R * 0.76, R * 0.045, ink, tail: R * 0.24)
         if showSeconds {
-            let red = DialPalette.second
-            drawHand(&ctx, c, hands.second, dialR * 0.88, r * 0.012, red, tail: dialR * 0.22, lineCap: .butt)
-            ctx.fill(Path(ellipseIn: circle(point(c, hands.second + 180, dialR * 0.16), r * 0.035)), with: .color(red))
-            ctx.fill(Path(ellipseIn: circle(c, r * 0.04)), with: .color(red))
-        } else {
-            ctx.fill(Path(ellipseIn: circle(c, r * 0.045)), with: .color(ink))
+            drawHand(&ctx, c, hands.second, R * 0.6, R * 0.015, DialPalette.second, tail: R * 0.23)
         }
-        ctx.fill(Path(ellipseIn: circle(c, r * 0.014)), with: .color(DialPalette.dial))
+        ctx.fill(Path(ellipseIn: circle(c, R * 0.11)), with: .color(ink))
+
+        drawGlass(&ctx, c, glassR)
     }
 
-    private func drawPowerReserve(_ ctx: inout GraphicsContext, center: CGPoint, radius: CGFloat, level: Double,
-                                  label: Bool) {
-        let ink = DialPalette.ink
-        let width = radius * 0.14
-        var arc = Path()
-        arc.addArc(center: center, radius: radius, startAngle: .degrees(-150), endAngle: .degrees(-30), clockwise: false)
-        ctx.stroke(arc, with: .color(ink.opacity(0.15)), style: StrokeStyle(lineWidth: width, lineCap: .butt))
-        var fill = Path()
-        fill.addArc(center: center, radius: radius, startAngle: .degrees(-150),
-                    endAngle: .degrees(-150 + 120 * min(1, max(0, level))), clockwise: false)
-        let color = level < Calibration.lowPowerThreshold ? DialPalette.second : ink
-        ctx.stroke(fill, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .butt))
-        // 両端の目盛り
-        for a in [-150.0, -30.0] {
-            var p = Path()
-            let rad = CGFloat(a * .pi / 180)
-            p.move(to: CGPoint(x: center.x + cos(rad) * radius * 0.82, y: center.y + sin(rad) * radius * 0.82))
-            p.addLine(to: CGPoint(x: center.x + cos(rad) * radius * 1.18, y: center.y + sin(rad) * radius * 1.18))
-            ctx.stroke(p, with: .color(ink), lineWidth: radius * 0.05)
+    /// ガラスの質感: 左上の反射、縁のきらめき、下側のわずかな陰り。
+    private func drawGlass(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
+        let disc = Path(ellipseIn: circle(c, r))
+        // 左上の三日月形の反射(大きな円から、右下にずらした円を引く)
+        var crescent = Path(ellipseIn: circle(c, r * 0.94))
+        crescent = crescent.subtracting(Path(ellipseIn: circle(CGPoint(x: c.x + r * 0.22, y: c.y + r * 0.3), r * 1.02)))
+        ctx.fill(crescent, with: .linearGradient(
+            Gradient(stops: [.init(color: Color(white: 0.55).opacity(0.10), location: 0),
+                             .init(color: Color(white: 0.55).opacity(0.0), location: 1)]),
+            startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y)))
+        // 斜めに走る細い光の帯
+        ctx.drawLayer { layer in
+            layer.clip(to: disc)
+            var band = Path()
+            band.move(to: CGPoint(x: c.x - r * 0.9, y: c.y - r * 0.15))
+            band.addLine(to: CGPoint(x: c.x - r * 0.15, y: c.y - r * 0.9))
+            band.addLine(to: CGPoint(x: c.x + r * 0.02, y: c.y - r * 0.9))
+            band.addLine(to: CGPoint(x: c.x - r * 0.9, y: c.y + r * 0.02))
+            band.closeSubpath()
+            layer.fill(band, with: .linearGradient(
+                Gradient(colors: [.white.opacity(0), Color(white: 0.6).opacity(0.07), .white.opacity(0)]),
+                startPoint: CGPoint(x: c.x - r * 0.9, y: c.y - r * 0.9), endPoint: CGPoint(x: c.x - r * 0.4, y: c.y - r * 0.4)))
+            // 下側の陰り(ガラスの厚み)
+            layer.fill(disc, with: .radialGradient(
+                Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: .black.opacity(0.06), location: 1)]),
+                center: CGPoint(x: c.x, y: c.y - r * 0.06), startRadius: 0, endRadius: r * 1.04))
         }
-        if label {
-            ctx.draw(Text("POWER RESERVE").font(.system(size: radius * 0.2)).foregroundColor(ink.opacity(0.6)),
-                     at: CGPoint(x: center.x, y: center.y - radius * 0.25))
-        }
+        // 縁: 左上は明るく、右下は少し暗い
+        ctx.stroke(disc, with: .linearGradient(
+            Gradient(colors: [Color(white: 0.92), Color(white: 0.62)]),
+            startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x + r, y: c.y + r)),
+            lineWidth: r * 0.025)
+        ctx.stroke(Path(ellipseIn: circle(c, r * 0.985)), with: .color(.white.opacity(0.9)), lineWidth: r * 0.008)
     }
 
     // MARK: 単色(ロック画面)
@@ -169,12 +157,13 @@ struct DialView: View {
     }
 }
 
-/// 2Dデザインの色。フレームを白にしたいときは frame を .white にする。
+/// 文字盤の色。秒針を赤にしたいときは second を Color(hex: 0xD23A22) にする。
 enum DialPalette {
-    static let frame = Color(hex: 0xD9D9D6)
+    /// 竜頭の地の色
+    static let frame = Color(hex: 0xE4E4E2)
     static let dial = Color.white
     static let ink = Color(hex: 0x111111)
-    static let second = Color(hex: 0xD23A22)
+    static let second = Color(hex: 0x111111)
     static let truth = Color(hex: 0x2A63C9).opacity(0.55)
 }
 
