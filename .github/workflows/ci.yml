@@ -78,6 +78,11 @@ jobs:
             xcrun simctl launch "$UDID" com.example.handfulclock
             sleep 8
             xcrun simctl io "$UDID" screenshot "screenshots/$mode.png"
+            # 縮小した画像をログにも base64 で残す(Artifacts を取得できない環境から確認するため)
+            sips -Z 1000 "screenshots/$mode.png" --out "screenshots/$mode-small.png" >/dev/null
+            echo "::group::screenshot $mode (base64)"
+            base64 -i "screenshots/$mode-small.png" | fold -w 2000 | sed "s/^/SHOT-$mode:/"
+            echo "::endgroup::"
             xcrun simctl terminate "$UDID" com.example.handfulclock || true
           done
 
