@@ -1,0 +1,21 @@
+import SwiftUI
+
+@main
+struct HandfulClockApp: App {
+    @State private var store = ClockStore()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environment(store)
+                .task(id: scenePhase) {
+                    switch scenePhase {
+                    case .active: await store.becameActive()
+                    case .background: store.enteredBackground()
+                    default: break
+                    }
+                }
+        }
+    }
+}

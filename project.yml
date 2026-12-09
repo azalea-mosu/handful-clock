@@ -1,0 +1,37 @@
+# XcodeGen の設定。Mac で `brew install xcodegen && xcodegen` を実行すると
+# HandfulClock.xcodeproj が生成される。
+name: HandfulClock
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: ja
+packages:
+  HandfulClockCore:
+    path: HandfulClockCore
+targets:
+  HandfulClock:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: HandfulClockCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 手のかかる時計
+        CFBundleDevelopmentRegion: ja
+        NSMotionUsageDescription: 歩いた歩数で自動巻き時計のゼンマイを巻くために使います。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.handfulclock
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        # 実機で動かすときは自分の Team ID を入れる
+        DEVELOPMENT_TEAM: ""
