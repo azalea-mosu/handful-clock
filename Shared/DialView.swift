@@ -57,11 +57,12 @@ struct DialView: View {
             layer.addFilter(.shadow(color: pal.shadowLight, radius: blur, x: -offset, y: -offset))
             layer.fill(disc, with: .color(pal.surface))
         }
-        // 面のふくらみ: 左上が明るく、右下が少し暗い
-        ctx.fill(disc, with: .linearGradient(
+        // 面のふくらみ: 左上が明るく、右下が少し暗い。中抜きの部品の中も同じ塗りにする
+        let face = GraphicsContext.Shading.linearGradient(
             Gradient(colors: [pal.faceLight, pal.faceDark]),
             startPoint: CGPoint(x: c.x - outerR, y: c.y - outerR),
-            endPoint: CGPoint(x: c.x + outerR, y: c.y + outerR)))
+            endPoint: CGPoint(x: c.x + outerR, y: c.y + outerR))
+        ctx.fill(disc, with: face)
 
         // ドーナツ型の縁(外と内の2本の輪郭)
         ctx.stroke(Path(ellipseIn: circle(c, outerR - line / 2)), with: .color(pal.ink), lineWidth: line)
@@ -74,7 +75,7 @@ struct DialView: View {
             let width = innerR * (quarter ? 0.075 : 0.045)
             let outer = innerR * 0.9
             let box = CGRect(x: -width / 2, y: -outer, width: width, height: length)
-            outline(&ctx, Path(box), at: c, angle: Double(i) * 30, pal: pal, line: line)
+            outline(&ctx, Path(box), at: c, angle: Double(i) * 30, pal: pal, fill: face, line: line)
         }
 
         // 正しい時刻の針(答え合わせ): 細い実線
@@ -85,32 +86,32 @@ struct DialView: View {
         }
 
         // この時計の針: 中抜きのカプセル
-        hollowHand(&ctx, c, hands.hour, length: innerR * 0.52, tail: innerR * 0.16, width: innerR * 0.075, pal: pal, line: line)
-        hollowHand(&ctx, c, hands.minute, length: innerR * 0.78, tail: innerR * 0.16, width: innerR * 0.06, pal: pal, line: line)
+        hollowHand(&ctx, c, hands.hour, length: innerR * 0.52, tail: innerR * 0.16, width: innerR * 0.075, pal: pal, fill: face, line: line)
+        hollowHand(&ctx, c, hands.minute, length: innerR * 0.78, tail: innerR * 0.16, width: innerR * 0.06, pal: pal, fill: face, line: line)
         if showSeconds {
             hollowHand(&ctx, c, hands.second, length: innerR * 0.84, tail: innerR * 0.22, width: innerR * 0.028,
-                       pal: pal, line: line * 0.8)
+                       pal: pal, fill: face, line: line * 0.8)
         }
         // 中心: 二重の丸
         let hub = Path(ellipseIn: circle(c, innerR * 0.075))
-        ctx.fill(hub, with: .color(pal.surface))
+        ctx.fill(hub, with: face)
         ctx.stroke(hub, with: .color(pal.ink), lineWidth: line)
         ctx.stroke(Path(ellipseIn: circle(c, innerR * 0.025)), with: .color(pal.ink), lineWidth: line)
     }
 
-    /// 12時方向を向いた形を angle だけ回し、地の色で塗ってから輪郭を描く(下の線を隠すため)。
+    /// 12時方向を向いた形を angle だけ回し、文字盤と同じ塗りで埋めてから輪郭を描く(下の線を隠すため)。
     private func outline(_ ctx: inout GraphicsContext, _ shape: Path, at c: CGPoint, angle: Double,
-                         pal: DialPalette, line: CGFloat) {
+                         pal: DialPalette, fill: GraphicsContext.Shading, line: CGFloat) {
         let t = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: CGFloat(angle * .pi / 180))
         let p = shape.applying(t)
-        ctx.fill(p, with: .color(pal.surface))
+        ctx.fill(p, with: fill)
         ctx.stroke(p, with: .color(pal.ink), style: StrokeStyle(lineWidth: line, lineJoin: .round))
     }
 
     private func hollowHand(_ ctx: inout GraphicsContext, _ c: CGPoint, _ angle: Double, length: CGFloat, tail: CGFloat,
-                            width: CGFloat, pal: DialPalette, line: CGFloat) {
+                            width: CGFloat, pal: DialPalette, fill: GraphicsContext.Shading, line: CGFloat) {
         let rect = CGRect(x: -width / 2, y: -length, width: width, height: length + tail)
-        outline(&ctx, Path(roundedRect: rect, cornerRadius: width / 2), at: c, angle: angle, pal: pal, line: line)
+        outline(&ctx, Path(roundedRect: rect, cornerRadius: width / 2), at: c, angle: angle, pal: pal, fill: fill, line: line)
     }
 
     // MARK: 単色(ロック画面)
