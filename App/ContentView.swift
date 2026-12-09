@@ -10,8 +10,6 @@ struct ContentView: View {
         let watch = store.watch
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("手のかかる時計")
-                    .font(.largeTitle.bold())
                 Picker("時計", selection: $store.selected) {
                     ForEach(MovementKind.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
@@ -46,9 +44,12 @@ struct ContentView: View {
                 .foregroundStyle(w.condition.isWarning ? .orange : .secondary)
                 .font(.subheadline.weight(.medium))
             if store.reveal {
-                Text(Fmt.deviation(w.deviation(at: store.now)))
-                    .font(.system(size: 40, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(Fmt.deviation(w.deviation(at: store.now)))
+                        .font(.system(size: 40, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text("正しい時刻とのずれ").font(.footnote).foregroundStyle(.secondary)
+                }
                 HStack {
                     Text("正しい時刻 \(Fmt.time(store.now))")
                     Spacer()

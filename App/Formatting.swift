@@ -2,19 +2,11 @@ import Foundation
 import HandfulClockCore
 
 enum Fmt {
-    /// ずれを「+12.3秒 進み」のような文字列に。
+    /// ずれを ±hh:mm:ss に(+ は進み、− は遅れ)。
     static func deviation(_ s: Double) -> String {
-        let a = abs(s)
-        let word = s >= 0 ? "進み" : "遅れ"
-        let sign = s >= 0 ? "+" : "−"
-        if a < 0.05 { return "ぴったり" }
-        return "\(sign)\(duration(a)) \(word)"
-    }
-
-    static func duration(_ a: Double) -> String {
-        if a < 60 { return String(format: "%.1f秒", a) }
-        if a < 3600 { return "\(Int(a) / 60)分\(Int(a) % 60)秒" }
-        return "\(Int(a) / 3600)時間\(Int(a) % 3600 / 60)分"
+        let total = Int(abs(s).rounded())
+        let sign = total == 0 ? "±" : (s > 0 ? "+" : "−")
+        return String(format: "%@%02d:%02d:%02d", sign, total / 3600, total % 3600 / 60, total % 60)
     }
 
     static func rate(_ r: Double) -> String {

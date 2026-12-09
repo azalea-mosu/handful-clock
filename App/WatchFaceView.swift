@@ -70,7 +70,7 @@ struct WatchFaceView: View {
 
             // パワーリザーブ表示(機械式のみ)
             if watch.kind.isMechanical {
-                drawPowerReserve(&ctx, center: CGPoint(x: r, y: r * 0.62), radius: r * 0.2, level: watch.mainspring)
+                drawPowerReserve(&ctx, center: CGPoint(x: r, y: r * 0.8), radius: r * 0.2, level: watch.mainspring)
             }
 
             // 正しい時刻の針(答え合わせ)
