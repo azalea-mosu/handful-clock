@@ -255,7 +255,7 @@ struct Meter: View {
                 Text("\(Fmt.percent(value)) · \(detail)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             }
             ProgressView(value: min(1, max(0, value)))
-                .tint(warn ? .red : Color(hex: 0x9A7440))
+                .tint(warn ? .red : .primary)
         }
     }
 }

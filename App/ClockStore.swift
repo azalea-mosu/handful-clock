@@ -10,6 +10,8 @@ final class ClockStore {
     /// 画面更新用の現在時刻。
     private(set) var now: Double
     private(set) var stepsToday: Double = 0
+    /// 竜頭を回した量(1 = 1クリック)。竜頭の絵を回すのに使う。
+    private(set) var crownPhase: Double = 0
     var pedometerDenied = false
 
     @ObservationIgnored private let pedometer = PedometerService()
@@ -129,6 +131,7 @@ final class ClockStore {
     func windCrown() {
         var result = CrownWindResult.unavailable
         mutate { w, t in result = w.windByCrown(at: t) }
+        if result != .unavailable { crownPhase += 1 }
         switch result {
         case .wound: Haptics.windClick(mainspring: watch.mainspring)
         case .slipping: Haptics.slipping()
@@ -146,7 +149,9 @@ final class ClockStore {
     }
 
     func turnHands(by seconds: Double) {
+        guard watch.crownPulled else { return }
         mutate { w, _ in w.turnHands(by: seconds) }
+        crownPhase += seconds / 60
     }
 
     func removeBattery() {

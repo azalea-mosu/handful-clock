@@ -6,21 +6,23 @@ import SwiftUI
 struct WatchFaceView: View {
     @Environment(ClockStore.self) private var store
     @State private var crownDrag: CGFloat = 0
+    /// ドラッグ中、まだ1クリックに満たない分(竜頭の見た目だけ回す)。
+    @State private var dragFraction: Double = 0
     @State private var dialAngle: Double?
 
     var body: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width - 28, geo.size.height)
+            let side = min(geo.size.width / 1.16, geo.size.height)
             let watch = store.watch
             HStack(spacing: 0) {
                 dial(watch: watch, side: side)
                     .frame(width: side, height: side)
                 crown(pulled: watch.crownPulled, side: side)
-                    .offset(x: -side * 0.012)
+                    .offset(x: -side * 0.01)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .aspectRatio(1.07, contentMode: .fit)
+        .aspectRatio(1.16, contentMode: .fit)
     }
 
     // MARK: 文字盤
@@ -57,24 +59,19 @@ struct WatchFaceView: View {
 
     // MARK: 竜頭
 
+    /// 竜頭。タイマーアプリの回転ピッカーのように、円筒のギザギザが上下で薄れて消えていく。
     private func crown(pulled: Bool, side: CGFloat) -> some View {
-        let w = side * 0.07, h = side * 0.16
-        return ZStack {
-            RoundedRectangle(cornerRadius: w * 0.3)
-                .fill(LinearGradient(colors: [Color(hex: 0xE2C58F), Color(hex: 0x8A6634), Color(hex: 0xD9BB82)],
-                                     startPoint: .top, endPoint: .bottom))
-            // ギザギザ(ローレット)。巻くとドラッグ量に合わせて流れる。
-            VStack(spacing: h * 0.06) {
-                ForEach(0..<9, id: \.self) { _ in
-                    Rectangle().fill(.black.opacity(0.25)).frame(height: h * 0.03)
-                }
-            }
-            .offset(y: crownDrag.truncatingRemainder(dividingBy: h * 0.09))
-            .clipped()
-            .padding(.vertical, h * 0.06)
+        let w = side * 0.075, h = side * 0.3
+        let stemW = side * 0.03
+        return HStack(spacing: 0) {
+            // 軸(引き出すと伸びる)
+            Rectangle()
+                .fill(DialPalette.frame)
+                .overlay(Rectangle().strokeBorder(DialPalette.ink, lineWidth: side * 0.006))
+                .frame(width: stemW + (pulled ? w * 0.6 : 0), height: h * 0.16)
+            CrownWheel(phase: store.crownPhase + dragFraction)
+                .frame(width: w, height: h)
         }
-        .frame(width: w, height: h)
-        .offset(x: pulled ? w * 0.6 : 0)
         .animation(.spring(duration: 0.25), value: pulled)
         .contentShape(Rectangle().inset(by: -16))
         .gesture(crownGesture(pulled: pulled))
@@ -94,6 +91,10 @@ struct WatchFaceView: View {
             .onChanged { v in
                 let detent: CGFloat = 9
                 let delta = -v.translation.height - crownDrag
+                // 押し込んだ状態では下向きには回らない(巻く方向だけ)
+                let canTurnDown = store.watch.crownPulled
+                dragFraction = Double(canTurnDown ? delta / detent : max(0, delta / detent))
+                    .truncatingRemainder(dividingBy: 1)
                 guard abs(delta) >= detent else { return }
                 let clicks = Int(delta / detent)
                 crownDrag += CGFloat(clicks) * detent
@@ -104,6 +105,53 @@ struct WatchFaceView: View {
                     for _ in 0..<clicks { store.windCrown() }
                 }
             }
-            .onEnded { _ in crownDrag = 0 }
+            .onEnded { _ in
+                crownDrag = 0
+                dragFraction = 0
+            }
+    }
+}
+
+/// 竜頭のギザギザを円筒に見立てて描く。中央ほど濃く太く、上下へ行くほど詰まって薄れる。
+/// phase は回した量(1 = 1クリック)。
+struct CrownWheel: View {
+    var phase: Double
+
+    var body: some View {
+        Canvas { ctx, size in
+            let ink = DialPalette.ink
+            let line = max(1, size.width * 0.08)
+            let rect = CGRect(origin: .zero, size: size)
+            ctx.fill(Path(rect), with: .color(DialPalette.frame))
+            // 左右の輪郭
+            for x in [line / 2, size.width - line / 2] {
+                var p = Path()
+                p.move(to: CGPoint(x: x, y: 0))
+                p.addLine(to: CGPoint(x: x, y: size.height))
+                ctx.stroke(p, with: .color(ink), lineWidth: line)
+            }
+            // ギザギザ: 15°ごと、1クリックで半目盛り(7.5°)回る
+            let radius = size.height / 2
+            let shift = (phase * 7.5).truncatingRemainder(dividingBy: 15)
+            for k in -7...7 {
+                let deg = Double(k) * 15 + shift
+                guard abs(deg) < 88 else { continue }
+                let a = deg * .pi / 180
+                let y = radius - radius * sin(a)
+                let depth = cos(a)
+                var p = Path()
+                p.move(to: CGPoint(x: size.width * 0.22, y: y))
+                p.addLine(to: CGPoint(x: size.width * 0.78, y: y))
+                ctx.stroke(p, with: .color(ink.opacity(0.25 + 0.75 * depth)),
+                           lineWidth: max(0.5, size.height * 0.018 * depth))
+            }
+        }
+        // 上下をフェードさせる
+        .mask(LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: .black, location: 0.3),
+            .init(color: .black, location: 0.7),
+            .init(color: .clear, location: 1),
+        ], startPoint: .top, endPoint: .bottom))
     }
 }
