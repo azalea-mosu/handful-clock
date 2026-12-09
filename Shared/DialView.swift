@@ -42,13 +42,13 @@ struct DialView: View {
     private func drawFull(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
         let showSeconds = style == .full
         let pal = palette
-        let outerR = r * 0.86      // 影がはみ出す分の余白を残す
+        let outerR = r * 0.8       // 影がはみ出す分の余白を残す
         let innerR = outerR * 0.9  // ドーナツの内側 = 文字の面
         let line = max(1, r * 0.011)
 
         // 浮き出し: 左上に明るい影、右下に暗い影
         let disc = Path(ellipseIn: circle(c, outerR))
-        let blur = r * 0.07, offset = r * 0.04
+        let blur = r * 0.09, offset = r * 0.07
         ctx.drawLayer { layer in
             layer.addFilter(.shadow(color: pal.shadowDark, radius: blur, x: offset, y: offset))
             layer.fill(disc, with: .color(pal.surface))
@@ -57,6 +57,11 @@ struct DialView: View {
             layer.addFilter(.shadow(color: pal.shadowLight, radius: blur, x: -offset, y: -offset))
             layer.fill(disc, with: .color(pal.surface))
         }
+        // 面のふくらみ: 左上が明るく、右下が少し暗い
+        ctx.fill(disc, with: .linearGradient(
+            Gradient(colors: [pal.faceLight, pal.faceDark]),
+            startPoint: CGPoint(x: c.x - outerR, y: c.y - outerR),
+            endPoint: CGPoint(x: c.x + outerR, y: c.y + outerR)))
 
         // ドーナツ型の縁(外と内の2本の輪郭)
         ctx.stroke(Path(ellipseIn: circle(c, outerR - line / 2)), with: .color(pal.ink), lineWidth: line)
@@ -163,14 +168,19 @@ struct DialPalette {
     let truth: Color
     let shadowLight: Color
     let shadowDark: Color
+    /// 文字盤の面のグラデーション(左上 → 右下)
+    let faceLight: Color
+    let faceDark: Color
 
     init(_ scheme: ColorScheme) {
         let dark = scheme == .dark
         surface = Self.surface(scheme)
         ink = dark ? .white : Color(hex: 0x111111)
         truth = dark ? Color(hex: 0x6C9CFF).opacity(0.8) : Color(hex: 0x2A63C9).opacity(0.6)
-        shadowLight = dark ? Color(hex: 0x34363B) : .white
-        shadowDark = dark ? .black.opacity(0.75) : Color(hex: 0xA3A6B0).opacity(0.7)
+        shadowLight = dark ? Color(hex: 0x3E4148) : .white
+        shadowDark = dark ? .black.opacity(0.9) : Color(hex: 0xA7ABB8)
+        faceLight = dark ? Color(hex: 0x2B2D32) : Color(hex: 0xF3F4F7)
+        faceDark = dark ? Color(hex: 0x1F2024) : Color(hex: 0xDFE0E5)
     }
 
     /// ニューモーフィズムが効くよう、ライトは真っ白でなく淡い灰色、ダークは真っ黒でなく墨色。
