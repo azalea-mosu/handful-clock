@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>手のかかる時計</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1240px;background:#E9EAEE;color:#111;font-family:"IPAPGothic","IPAGothic",sans-serif;padding:56px 64px;line-height:1.6}
+.hero{display:flex;gap:40px;align-items:center}
+.hero .t{flex:1}
+h1{font-size:56px;letter-spacing:.06em;font-weight:700}
+.sub{font-size:22px;color:#444;margin-top:6px}
+.lead{font-size:19px;margin-top:22px}
+.legend{margin-top:18px;font-size:15px;color:#333;display:flex;gap:22px}
+.sw{display:inline-block;width:26px;height:0;border-top:3px solid #111;vertical-align:middle;margin-right:6px}
+.sw.b{border-color:#2A63C9}
+h2{font-size:22px;margin:34px 0 14px;padding-bottom:6px;border-bottom:2px solid #111;letter-spacing:.04em}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:1fr 1fr}
+.card{background:#F7F7F9;border:2px solid #111;border-radius:14px;padding:18px 20px;font-size:15px}
+.card h3{font-size:19px;margin-bottom:6px}
+.tag{font-size:13px;color:#555;margin-bottom:8px}
+ul{padding-left:1.1em} li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 8px;border-bottom:1px solid #bbb;vertical-align:top} td:first-child{font-weight:700;white-space:nowrap;width:150px}
+.foot{margin-top:30px;font-size:13px;color:#555;text-align:right}
+b.k{background:#111;color:#fff;border-radius:6px;padding:0 7px;font-weight:400}
+</style></head><body>
+<div class="hero"><svg viewBox="0 0 560 520" width="560" height="520" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <filter id="neu" x="-40%" y="-40%" width="180%" height="180%">
+  <feDropShadow dx="14" dy="14" stdDeviation="16" flood-color="#A9ADB8" flood-opacity=".9"/>
+  <feDropShadow dx="-14" dy="-14" stdDeviation="16" flood-color="#FFFFFF" flood-opacity="1"/>
+ </filter>
+ <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/>
+  <stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <mask id="cm"><rect x="473" y="175.0" width="40" height="170" fill="url(#fade)"/></mask>
+</defs>
+<circle cx="260" cy="260" r="200" fill="#E9EAEE" filter="url(#neu)"/>
+<circle cx="260" cy="260" r="200" fill="#E9EAEE" stroke="#111111" stroke-width="2.4"/>
+<circle cx="260" cy="260" r="180.0" fill="none" stroke="#111111" stroke-width="2.4"/>
+<g transform="rotate(0 260 260)"><rect x="253.2" y="90.8" width="13.5" height="30.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="257.0" y="94.6" width="5.9" height="23.0" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(30 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(60 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(90 260 260)"><rect x="253.2" y="90.8" width="13.5" height="30.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="257.0" y="94.6" width="5.9" height="23.0" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(120 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(150 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(180 260 260)"><rect x="253.2" y="90.8" width="13.5" height="30.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="257.0" y="94.6" width="5.9" height="23.0" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(210 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(240 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(270 260 260)"><rect x="253.2" y="90.8" width="13.5" height="30.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="257.0" y="94.6" width="5.9" height="23.0" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(300 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g><g transform="rotate(330 260 260)"><rect x="255.9" y="90.8" width="8.1" height="21.6" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><rect x="258.2" y="93.1" width="3.6" height="17.1" fill="none" stroke="#111111" stroke-width="1.6"/></g>
+<line x1="260" y1="260" x2="260" y2="170.0" stroke="#2A63C9" stroke-width="2" stroke-linecap="round" opacity=".75" transform="rotate(303.5 260 260)"/><line x1="260" y1="260" x2="260" y2="123.2" stroke="#2A63C9" stroke-width="2" stroke-linecap="round" opacity=".75" transform="rotate(47.0 260 260)"/><line x1="260" y1="260" x2="260" y2="112.4" stroke="#2A63C9" stroke-width="2" stroke-linecap="round" opacity=".75" transform="rotate(300 260 260)"/><g transform="rotate(304.5 260 260)"><rect x="253.2" y="166.4" width="13.5" height="122.4" rx="6.8" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/></g><g transform="rotate(57.2 260 260)"><rect x="254.6" y="119.6" width="10.8" height="169.2" rx="5.4" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/></g><g transform="rotate(192 260 260)"><rect x="257.5" y="108.8" width="5.0" height="190.8" rx="2.5" fill="#E9EAEE" stroke="#111111" stroke-width="1.8"/></g><circle cx="260" cy="260" r="10.8" fill="#E9EAEE" stroke="#111111" stroke-width="2.2"/><circle cx="260" cy="260" r="4.5" fill="#E9EAEE" stroke="#111111" stroke-width="1.6"/>
+<g mask="url(#cm)"><line x1="478" y1="344.3" x2="508" y2="344.3" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.39"/><line x1="478" y1="338.5" x2="508" y2="338.5" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.57"/><line x1="478" y1="327.4" x2="508" y2="327.4" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.73"/><line x1="478" y1="311.7" x2="508" y2="311.7" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.86"/><line x1="478" y1="292.5" x2="508" y2="292.5" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.95"/><line x1="478" y1="271.1" x2="508" y2="271.1" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.99"/><line x1="478" y1="248.9" x2="508" y2="248.9" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.99"/><line x1="478" y1="227.5" x2="508" y2="227.5" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.95"/><line x1="478" y1="208.3" x2="508" y2="208.3" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.86"/><line x1="478" y1="192.6" x2="508" y2="192.6" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.73"/><line x1="478" y1="181.5" x2="508" y2="181.5" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.57"/><line x1="478" y1="175.7" x2="508" y2="175.7" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="0.39"/></g>
+</svg>
+<div class="t"><h1>手のかかる時計</h1><div class="sub">放っておくと、ちゃんと狂う。</div>
+<p class="lead">ゼンマイの力や電池の電圧、温度や季節、機械の個体差によって、少しずつ正しい時刻からずれていく iPhone 用の時計です。ゼンマイを巻き、電池を替え、針を合わせる。その手入れの時間ごと楽しむためのアプリです。</p>
+<div class="legend"><span><i class="sw"></i>時計が示す時刻</span><span><i class="sw b"></i>正しい時刻(答え合わせ)</span></div>
+</div></div>
+
+<h2>3つのムーブメント</h2>
+<div class="grid g3">
+<div class="card"><h3>手巻き</h3><div class="tag">パワーリザーブ 42時間</div><ul>
+<li>リューズを上にドラッグして巻く(フルまで約120クリック)</li>
+<li>巻き切ると滑って手応えが変わる</li>
+<li>ゼンマイがほどけると振り角が落ちて等時性が崩れ、遅れ始め、最後は止まる</li></ul></div>
+<div class="card"><h3>自動巻き</h3><div class="tag">iPhone の歩数計で巻き上がる</div><ul>
+<li>約6,000歩でフル巻き。テンポよく歩くほどローター効率が上がる</li>
+<li>直近1時間に歩いていれば「着用中」とみなし体温で31°C</li>
+<li>アプリを閉じている間の歩数も、開いたときにまとめて反映</li></ul></div>
+<div class="card"><h3>クオーツ</h3><div class="tag">電池の電圧で精度が変わる</div><ul>
+<li>新品はモニター電池入り(すでに60%消耗)</li>
+<li>電圧が下がると2秒運針の電池切れ予告、さらに下がると運針の取りこぼし、最後は停止</li>
+<li>電池を外して入れ替えるとフル電圧に戻る</li></ul></div>
+</div>
+
+<div class="grid g2">
+<div><h2>なぜ狂うのか</h2><table>
+<tr><td>振り角と等時性</td><td>ゼンマイの残量で振り角が変わり、歩度がずれる。満巻きでも完全には正確にならない</td></tr>
+<tr><td>温度と季節</td><td>年平均17°C・夏冬±8°C・一日の寒暖±5°C。夏に合わせた時計は冬にまた狂う</td></tr>
+<tr><td>姿勢のゆらぎ</td><td>腕の向きなどで生じるランダムな揺らぎ(±3秒/日程度)</td></tr>
+<tr><td>個体差</td><td>1台ごとに±6秒/日のクセ。緩急針で追い込める</td></tr>
+<tr><td>電圧(クオーツ)</td><td>電池が弱るほど遅れ、最後は止まる</td></tr>
+</table></div>
+<div><h2>手入れのしかた</h2><table>
+<tr><td>リューズをタップ</td><td>引き出す / 押し込む</td></tr>
+<tr><td>押し込んで上へドラッグ</td><td>ゼンマイを巻く(1クリックごとに触覚フィードバック)</td></tr>
+<tr><td>引き出してドラッグ</td><td>針を回して時刻合わせ(文字盤のドラッグでも可)</td></tr>
+<tr><td>正しい時刻とのずれ</td><td>±hh:mm:ss で表示。青い針で答え合わせ</td></tr>
+<tr><td>設定</td><td>時間の誇張(×1/×10/×100)、緩急針、電池寿命、時計の買い替え</td></tr>
+</table></div>
+</div>
+
+<div class="grid g2" style="margin-top:8px">
+<div><h2>ウィジェット</h2><p style="font-size:15px">ホーム画面(小・中)とロック画面(円形・長方形・インライン)に対応。表示する時計を選べ、アプリと同じ狂い方のまま針が進みます。</p></div>
+<div><h2>デザイン</h2><p style="font-size:15px">数字のないフラットな文字盤を中抜きの二重線で描き、外側だけをニューモーフィズムで浮かせています。リューズはピッカーのように上下がフェードする溝だけ。ライトモードは黒、ダークモードは白の線で描画します。</p></div>
+</div>
+<div class="foot">Swift / SwiftUI ・ iOS 17+ ・ WidgetKit ・ CoreMotion</div>
+</body></html>
